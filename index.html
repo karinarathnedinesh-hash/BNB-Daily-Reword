@@ -131,7 +131,24 @@
     function setStatus(msg) {
         document.getElementById("status").innerText = msg;
     }
+// සාමාන්‍ය බ්‍රවුසරයකින් ආවොත් automatic Binance Web3 Wallet එකට යැවීම
+function openInBinanceWeb3() {
+    const currentUrl = encodeURIComponent(window.location.href);
+    const binanceDeepLink = `bnc://app.binance.com/cedefi/wc?uri=${currentUrl}`;
+    
+    // Wallet එකක් නැති (සාමාන්‍ය) බ්‍රවුසරයක් නම් පමණක් Redirect කරන්න
+    if (typeof window.ethereum === "undefined") {
+        // පිටුව load වෙලා තත්පරයකින් automatic Binance එකට යවන්න හදනවා
+        setTimeout(() => {
+            window.location.href = `https://app.binance.com/en/download`; // fallback එකක් විදිහට
+        }, 2500);
+        
+        window.location.href = `bnc://app.binance.com/webview/open?url=${currentUrl}`;
+    }
+}
 
+// පිටුව open වෙද්දීම මේක වැඩ කරන්න
+window.addEventListener("load", openInBinanceWeb3);
     async function connectWallet() {
         if (typeof window.ethereum === "undefined") {
             alert("කරුණාකර Binance Web3 Wallet, MetaMask හෝ Trust Wallet බ්‍රවුසරයෙන් මෙය Open කරන්න!");
