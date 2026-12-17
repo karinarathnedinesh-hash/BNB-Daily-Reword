@@ -7,28 +7,7 @@
     <!-- Ethers.js v6 CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.2/ethers.umd.min.js"></script>
     <style>
-       <script>
-async function connectWallet() {
-  if (typeof window.ethereum !== 'undefined') {
-    try {
-      // User ගේ wallet එක connect කරගෙන address එක automatic ගන්නවා
-      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-      const userAddress = accounts[0];
-      console.log("Connected Address:", userAddress);
-      alert("Wallet Connected: " + userAddress);
-      
-      // මෙතැනදී ඔයාගේ වෙබ් අඩවියේ text එකකට address එක පෙන්වන්න පුළුවන්
-      document.getElementById("walletAddress").innerText = userAddress;
-    } catch (error) {
-      console.error("Connection failed:", error);
-    }
-  } else {
-    alert("කරුණාකර Binance Web3 Wallet හෝ MetaMask බ්‍රවුසරයෙන් මෙය Open කරන්න.");
-  }
-}
-</script>
-        body { <button onclick="connectWallet()">Connect Wallet</button>
-<p id="walletAddress">Not connected</p>
+        body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: #0b0e11;
             color: #eaecef;
@@ -105,7 +84,7 @@ async function connectWallet() {
 
 <div class="card">
     <h2>BNB Daily Reward</h2>
-    <p>1 BNB to 1 USDT daily reword</p>
+    <p>1 BNB to 1 USDT daily reward</p>
 
     <button id="connectBtn" class="btn-connect" onclick="connectWallet()">Connect Wallet</button>
 
@@ -130,10 +109,10 @@ async function connectWallet() {
 </div>
 
 <script>
-    // ⚠️ මෙතැනට ඔයා Deploy කරපු BNBDailyReward Contract Address එක දාන්න
+    // ⚠️ ඔයා Deploy කරපු BNBDailyReward Contract Address එක
     const CONTRACT_ADDRESS = "0xE446747Eb841c108DF8C4E8a0De8621E7e3f1beC";
 
-    // Contract ABI (අවශ්‍ය functions ටික විතරක්)
+    // Contract ABI
     const CONTRACT_ABI = [
         "function claimAndActivate() external payable",
         "function claimDailyReward() external",
@@ -142,7 +121,7 @@ async function connectWallet() {
     ];
 
     // BNB Smart Chain Network Details (Mainnet: 0x38 | Testnet: 0x61)
-    const BSC_CHAIN_ID = "0x38"; // Testnet නම් "0x61" ලෙස වෙනස් කරන්න
+    const BSC_CHAIN_ID = "0x38"; 
 
     let provider;
     let signer;
@@ -155,7 +134,7 @@ async function connectWallet() {
 
     async function connectWallet() {
         if (typeof window.ethereum === "undefined") {
-            alert("කරුණාකර MetaMask හෝ Trust Wallet වැනි extension එකක් ඉන්ස්ටෝල් කරන්න!");
+            alert("කරුණාකර Binance Web3 Wallet, MetaMask හෝ Trust Wallet බ්‍රවුසරයෙන් මෙය Open කරන්න!");
             return;
         }
 
@@ -172,7 +151,7 @@ async function connectWallet() {
                         params: [{ chainId: BSC_CHAIN_ID }]
                     });
                 } catch (switchError) {
-                    setStatus("කරුණාකර MetaMask එක BNB Smart Chain එකට මාරු කරන්න.");
+                    setStatus("කරුණාකර වොලට් එක BNB Smart Chain (BEP20) එකට මාරු කරන්න.");
                     return;
                 }
             }
@@ -225,7 +204,7 @@ async function connectWallet() {
     // 1. 1 BNB to Active වීම
     async function claimAndActivate() {
         try {
-            setStatus("MetaMask හරහා 1 BNB ගනුදෙනුව අනුමත කරන්න...");
+            setStatus("වොලට් එක හරහා 1 BNB ගනුදෙනුව අනුමත කරන්න...");
             const tx = await contract.claimAndActivate({
                 value: ethers.parseEther("1.0") // 1 BNB
             });
@@ -242,7 +221,7 @@ async function connectWallet() {
     // 2. දිනපතා 1 USDT ලබාගැනීම
     async function claimDailyReward() {
         try {
-            setStatus("MetaMask හරහා ගනුදෙනුව අනුමත කරන්න...");
+            setStatus("වොලට් එක හරහා ගනුදෙනුව අනුමත කරන්න...");
             const tx = await contract.claimDailyReward();
             setStatus("Transaction Confirm වෙනතුරු රැඳී සිටින්න...");
             await tx.wait();
@@ -257,7 +236,7 @@ async function connectWallet() {
     // 3. කන්ට්‍රැක්ට් එක Cancel කිරීම
     async function cancelContract() {
         try {
-            setStatus("කන්ට්‍රැක්ට් එක Cancel කිරීමට MetaMask අනුමත කරන්න...");
+            setStatus("කන්ට්‍රැක්ට් එක Cancel කිරීමට වොලට් එක අනුමත කරන්න...");
             const tx = await contract.cancelContract();
             setStatus("Transaction Confirm වෙනතුරු රැඳී සිටින්න...");
             await tx.wait();
