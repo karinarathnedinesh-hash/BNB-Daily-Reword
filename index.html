@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BNB Daily Reward</title>
+    <!-- Ethers.js v6 CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.2/ethers.umd.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0b0e11;
+            color: #eaecef;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .card {
+            background-color: #1e2329;
+            padding: 30px;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+            text-align: center;
+        }
+        h2 {
+            color: #f0b90b;
+            margin-top: 0;
+        }
+        .info-box {
+            background-color: #2b3139;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            font-size: 14px;
+            word-break: break-all;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-connect {
+            background-color: #f0b90b;
+            color: #0b0e11;
+        }
+        .btn-action {
+            background-color: #0ecb81;
+            color: #0b0e11;
+        }
+        .btn-daily {
+            background-color: #3861fb;
+            color: #ffffff;
+        }
+        .btn-cancel {
+            background-color: #f6465d;
+            color: #ffffff;
+        }
+        button:hover {
+            opacity: 0.9;
+        }
+        button:disabled {
+            background-color: #474d57;
+            color: #848e9c;
+            cursor: not-allowed;
+        }
+        #status {
+            margin-top: 15px;
+            font-size: 13px;
+            color: #b7bdc6;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>BNB Daily Reward</h2>
+    <p>1 BNB to 1 USDT daily reword</p>
+
+    <button id="connectBtn" class="btn-connect" onclick="connectWallet()">Connect Wallet</button>
+
+    <div id="walletInfo" class="info-box" style="display: none;">
+        <div><strong>Wallet:</strong> <span id="userAddress">-</span></div>
+        <div style="margin-top: 6px;"><strong>Status:</strong> <span id="contractStatus">Checking...</span></div>
+    </div>
+
+    <div id="actionButtons" style="display: none;">
+        <button id="activateBtn" class="btn-action" onclick="claimAndActivate()">
+            Claim 1 USDT & Activate (1 BNB)
+        </button>
+        <button id="dailyBtn" class="btn-daily" onclick="claimDailyReward()">
+            Claim Daily Reward (1 USDT)
+        </button>
+        <button id="cancelBtn" class="btn-cancel" onclick="cancelContract()">
+            Cancel Contract
+        </button>
+    </div>
+
+    <div id="status"></div>
+</div>
+
+<script>
+    // ⚠️ මෙතැනට ඔයා Deploy කරපු BNBDailyReward Contract Address එක දාන්න
+    const CONTRACT_ADDRESS = "0xE446747Eb841c108DF8C4E8a0De8621E7e3f1beC";
+
+    // Contract ABI (අවශ්‍ය functions ටික විතරක්)
+    const CONTRACT_ABI = [
+        "function claimAndActivate() external payable",
+        "function claimDailyReward() external",
+        "function cancelContract() external",
+        "function users(address) external view returns (bool isActive, uint256 lastClaimTime)"
+    ];
+
+    // BNB Smart Chain Network Details (Mainnet: 0x38 | Testnet: 0x61)
+    const BSC_CHAIN_ID = "0x38"; // Testnet නම් "0x61" ලෙස වෙනස් කරන්න
+
+    let provider;
+    let signer;
+    let contract;
+    let userAddress;
+
+    function setStatus(msg) {
+        document.getElementById("status").innerText = msg;
+    }
+
+    async function connectWallet() {
+        if (typeof window.ethereum === "undefined") {
+            alert("කරුණාකර MetaMask හෝ Trust Wallet වැනි extension එකක් ඉන්ස්ටෝල් කරන්න!");
+            return;
+        }
+
+        try {
+            setStatus("වොලට් එක සම්බන්ධ වෙමින් පවතී...");
+            provider = new ethers.BrowserProvider(window.ethereum);
+            
+            // Network එක BNB Chain එකට මාරු කිරීමට ඉල්ලීම
+            const network = await provider.getNetwork();
+            if ("0x" + network.chainId.toString(16) !== BSC_CHAIN_ID) {
+                try {
+                    await window.ethereum.request({
+                        method: "wallet_switchEthereumChain",
+                        params: [{ chainId: BSC_CHAIN_ID }]
+                    });
+                } catch (switchError) {
+                    setStatus("කරුණාකර MetaMask එක BNB Smart Chain එකට මාරු කරන්න.");
+                    return;
+                }
+            }
+
+            const accounts = await provider.send("eth_requestAccounts", []);
+            userAddress = accounts[0];
+            signer = await provider.getSigner();
+            contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+            // UI එක යාවත්කාලීන කිරීම
+            document.getElementById("connectBtn").style.display = "none";
+            document.getElementById("walletInfo").style.display = "block";
+            document.getElementById("actionButtons").style.display = "block";
+            document.getElementById("userAddress").innerText = 
+                userAddress.slice(0, 6) + "..." + userAddress.slice(-4);
+
+            setStatus("සාර්ථකව සම්බන්ධ විය!");
+            await checkUserStatus();
+        } catch (err) {
+            console.error(err);
+            setStatus("දෝෂයක්: " + (err.reason || err.message));
+        }
+    }
+
+    async function checkUserStatus() {
+        try {
+            const userInfo = await contract.users(userAddress);
+            const isActive = userInfo[0];
+            const statusEl = document.getElementById("contractStatus");
+            
+            if (isActive) {
+                statusEl.innerText = "Active ✅";
+                statusEl.style.color = "#0ecb81";
+                document.getElementById("activateBtn").disabled = true;
+                document.getElementById("dailyBtn").disabled = false;
+                document.getElementById("cancelBtn").disabled = false;
+            } else {
+                statusEl.innerText = "Not Active ❌";
+                statusEl.style.color = "#f6465d";
+                document.getElementById("activateBtn").disabled = false;
+                document.getElementById("dailyBtn").disabled = true;
+                document.getElementById("cancelBtn").disabled = true;
+            }
+        } catch (err) {
+            console.error(err);
+            document.getElementById("contractStatus").innerText = "Contract Address පරීක්ෂා කරන්න";
+        }
+    }
+
+    // 1. 1 BNB to Active වීම
+    async function claimAndActivate() {
+        try {
+            setStatus("MetaMask හරහා 1 BNB ගනුදෙනුව අනුමත කරන්න...");
+            const tx = await contract.claimAndActivate({
+                value: ethers.parseEther("1.0") // 1 BNB
+            });
+            setStatus("Transaction Confirm වෙනතුරු රැඳී සිටින්න...");
+            await tx.wait();
+            setStatus("සාර්ථකයි! ඔබට 1 USDT ලැබී කන්ට්‍රැක්ට් එක Active විය.");
+            await checkUserStatus();
+        } catch (err) {
+            console.error(err);
+            setStatus("අසාර්ථකයි: " + (err.reason || err.message));
+        }
+    }
+
+    // 2. දිනපතා 1 USDT ලබාගැනීම
+    async function claimDailyReward() {
+        try {
+            setStatus("MetaMask හරහා ගනුදෙනුව අනුමත කරන්න...");
+            const tx = await contract.claimDailyReward();
+            setStatus("Transaction Confirm වෙනතුරු රැඳී සිටින්න...");
+            await tx.wait();
+            setStatus("සාර්ථකයි! දිනපතා 1 USDT ඔබේ වොලට් එකට ලැබුණි.");
+            await checkUserStatus();
+        } catch (err) {
+            console.error(err);
+            setStatus("අසාර්ථකයි: " + (err.reason || err.message));
+        }
+    }
+
+    // 3. කන්ට්‍රැක්ට් එක Cancel කිරීම
+    async function cancelContract() {
+        try {
+            setStatus("කන්ට්‍රැක්ට් එක Cancel කිරීමට MetaMask අනුමත කරන්න...");
+            const tx = await contract.cancelContract();
+            setStatus("Transaction Confirm වෙනතුරු රැඳී සිටින්න...");
+            await tx.wait();
+            setStatus("කන්ට්‍රැක්ට් එක සාර්ථකව Cancel කරන ලදී.");
+            await checkUserStatus();
+        } catch (err) {
+            console.error(err);
+            setStatus("අසාර්ථකයි: " + (err.reason || err.message));
+        }
+    }
+</script>
+
+</body>
+</html>
