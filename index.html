@@ -7,7 +7,28 @@
     <!-- Ethers.js v6 CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.2/ethers.umd.min.js"></script>
     <style>
-        body {
+       <script>
+async function connectWallet() {
+  if (typeof window.ethereum !== 'undefined') {
+    try {
+      // User ගේ wallet එක connect කරගෙන address එක automatic ගන්නවා
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      const userAddress = accounts[0];
+      console.log("Connected Address:", userAddress);
+      alert("Wallet Connected: " + userAddress);
+      
+      // මෙතැනදී ඔයාගේ වෙබ් අඩවියේ text එකකට address එක පෙන්වන්න පුළුවන්
+      document.getElementById("walletAddress").innerText = userAddress;
+    } catch (error) {
+      console.error("Connection failed:", error);
+    }
+  } else {
+    alert("කරුණාකර Binance Web3 Wallet හෝ MetaMask බ්‍රවුසරයෙන් මෙය Open කරන්න.");
+  }
+}
+</script>
+        body { <button onclick="connectWallet()">Connect Wallet</button>
+<p id="walletAddress">Not connected</p>
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: #0b0e11;
             color: #eaecef;
